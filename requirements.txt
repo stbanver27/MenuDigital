@@ -1,0 +1,31 @@
+# requirements.txt — Dependencias de MenuDigital
+# Instalación: pip install -r requirements.txt
+
+# --- Framework web y servidor ---
+fastapi==0.115.5          # Framework API REST moderno y de alto rendimiento
+uvicorn[standard]==0.32.1 # Servidor ASGI con soporte para recarga en caliente
+
+# --- Base de datos ---
+sqlalchemy==2.0.36        # ORM — soporta SQLite y PostgreSQL sin cambiar el código
+# psycopg2-binary==2.9.10 # Driver PostgreSQL — descomenta para producción
+
+# --- Validación y configuración ---
+pydantic==2.10.2          # Validación de datos y esquemas (incluido en FastAPI)
+pydantic-settings==2.6.1  # Carga de variables de entorno tipadas
+python-dotenv==1.0.1      # Lectura del archivo .env
+
+# --- Autenticación ---
+python-jose[cryptography]==3.3.0  # Generación y verificación de JWT
+passlib[bcrypt]==1.7.4            # Hashing seguro de contraseñas con bcrypt
+bcrypt==4.0.1                     # Fijado en 4.0.1 por compatibilidad con passlib 1.7.4
+python-multipart==0.0.17          # Soporte para forms (OAuth2PasswordRequestForm)
+
+# --- Mercado Pago ---
+mercadopago==2.2.3        # SDK oficial de Mercado Pago para Python
+
+# --- Generación de QR ---
+qrcode[pil]==8.0          # Generación de códigos QR en formato PNG (requiere Pillow)
+Pillow==11.0.0            # Procesamiento de imágenes (dependencia de qrcode)
+
+# --- Archivos estáticos ---
+aiofiles==24.1.0          # Lectura asíncrona de archivos estáticos con FastAPI

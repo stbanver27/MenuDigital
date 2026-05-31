@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MenuDigital — Panel Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       VARIABLES Y RESET
+    ============================================================ */
+    :root {
+      --bg:        #0d0f14;
+      --bg2:       #13161e;
+      --bg3:       #1a1e29;
+      --border:    #252a38;
+      --accent:    #e8ff47;
+      --accent2:   #ff6b35;
+      --text:      #e8eaf0;
+      --text2:     #7c8499;
+      --text3:     #4a5068;
+      --green:     #3ddc84;
+      --red:       #ff4757;
+      --yellow:    #ffd32a;
+      --blue:      #5352ed;
+      --radius:    8px;
+      --radius-lg: 14px;
+      --font-body: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --sidebar-w: 220px;
+      --topbar-h:  58px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 15px; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    button { cursor: pointer; font-family: var(--font-body); }
+    input, textarea, select { font-family: var(--font-body); }
+    a { color: inherit; text-decoration: none; }
+
+    /* ============================================================
+       LOGIN SCREEN
+    ============================================================ */
+    #login-screen {
+      position: fixed; inset: 0;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000;
+    }
+    #login-screen.hidden { display: none; }
+    .login-box {
+      width: 380px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 44px 40px;
+      animation: fadeUp .4s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(18px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .login-logo {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin-bottom: 6px;
+    }
+    .login-logo span { color: var(--accent); }
+    .login-sub { color: var(--text2); font-size: .82rem; margin-bottom: 34px; }
+    .login-field { margin-bottom: 16px; }
+    .login-field label { display: block; font-size: .78rem; color: var(--text2); margin-bottom: 7px; text-transform: uppercase; letter-spacing: .08em; }
+    .login-field input {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      color: var(--text);
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .login-field input:focus { border-color: var(--accent); }
+    .btn-login {
+      width: 100%;
+      background: var(--accent);
+      color: #0d0f14;
+      border: none;
+      border-radius: var(--radius);
+      padding: 13px;
+      font-size: .95rem;
+      font-weight: 700;
+      margin-top: 8px;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn-login:hover { opacity: .9; }
+    .btn-login:active { transform: scale(.98); }
+    .login-error {
+      color: var(--red);
+      font-size: .82rem;
+      margin-top: 12px;
+      min-height: 18px;
+    }
+
+    /* ============================================================
+       LAYOUT PRINCIPAL
+    ============================================================ */
+    #app { display: none; }
+    #app.visible { display: flex; min-height: 100vh; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; bottom: 0;
+      z-index: 100;
+    }
+    .sidebar-brand {
+      padding: 20px 20px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-brand .brand-name {
+      font-size: 1.05rem; font-weight: 800;
+      letter-spacing: -.03em;
+    }
+    .sidebar-brand .brand-name span { color: var(--accent); }
+    .sidebar-brand .brand-tag {
+      font-size: .7rem; color: var(--text3);
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
+    .sidebar-nav { flex: 1; padding: 14px 10px; overflow-y: auto; }
+    .nav-section-label {
+      font-size: .67rem; color: var(--text3);
+      text-transform: uppercase; letter-spacing: .1em;
+      padding: 10px 10px 6px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      font-size: .88rem;
+      color: var(--text2);
+      cursor: pointer;
+      transition: background .15s, color .15s;
+      margin-bottom: 2px;
+    }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: .7; }
+    .nav-item:hover { background: var(--bg3); color: var(--text); }
+    .nav-item.active { background: rgba(232,255,71,.1); color: var(--accent); }
+    .nav-item.active svg { opacity: 1; }
+    .sidebar-footer {
+      padding: 14px 10px;
+      border-top: 1px solid var(--border);
+    }
+    .admin-badge {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 12px;
+      background: var(--bg3);
+      border-radius: var(--radius);
+    }
+    .admin-avatar {
+      width: 28px; height: 28px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .7rem; font-weight: 700; color: #0d0f14;
+      flex-shrink: 0;
+    }
+    .admin-info { flex: 1; min-width: 0; }
+    .admin-info .name { font-size: .82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .admin-info .role { font-size: .7rem; color: var(--text3); font-family: var(--font-mono); }
+    .btn-logout {
+      background: none; border: none;
+      color: var(--text3); padding: 4px;
+      border-radius: 4px;
+      transition: color .2s;
+    }
+    .btn-logout:hover { color: var(--red); }
+
+    /* TOPBAR */
+    .topbar {
+      position: fixed; top: 0;
+      left: var(--sidebar-w); right: 0;
+      height: var(--topbar-h);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center;
+      padding: 0 28px;
+      z-index: 90;
+      gap: 16px;
+    }
+    .topbar-title { font-size: 1rem; font-weight: 700; flex: 1; }
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+    /* MAIN CONTENT */
+    .main-content {
+      margin-left: var(--sidebar-w);
+      margin-top: var(--topbar-h);
+      padding: 28px;
+      flex: 1;
+      min-height: calc(100vh - var(--topbar-h));
+    }
+
+    /* ============================================================
+       SECCIONES (tabs)
+    ============================================================ */
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+    /* ============================================================
+       DASHBOARD KPIs
+    ============================================================ */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+    .kpi-card.accent::before  { background: var(--accent); }
+    .kpi-card.green::before   { background: var(--green); }
+    .kpi-card.orange::before  { background: var(--accent2); }
+    .kpi-card.blue::before    { background: var(--blue); }
+    .kpi-label { font-size: .75rem; color: var(--text2); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+    .kpi-value { font-size: 2rem; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+    .kpi-sub   { font-size: .75rem; color: var(--text3); margin-top: 6px; font-family: var(--font-mono); }
+
+    /* ============================================================
+       TABLA GENÉRICA
+    ============================================================ */
+    .table-wrap {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .table-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .table-header h2 { font-size: .95rem; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { border-bottom: 1px solid var(--border); }
+    th {
+      text-align: left; padding: 11px 18px;
+      font-size: .72rem; color: var(--text3);
+      text-transform: uppercase; letter-spacing: .08em;
+      font-family: var(--font-mono); font-weight: 500;
+    }
+    td {
+      padding: 13px 18px;
+      font-size: .87rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background .12s; }
+    tbody tr:hover { background: rgba(255,255,255,.025); }
+    .empty-row td { text-align: center; color: var(--text3); padding: 40px; font-size: .85rem; }
+
+    /* ============================================================
+       BADGES DE ESTADO
+    ============================================================ */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 20px;
+      font-size: .72rem; font-weight: 600;
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+    .badge::before { content: '●'; font-size: .5rem; }
+    .badge-pending    { background: rgba(255,211,42,.12); color: var(--yellow); }
+    .badge-prep       { background: rgba(83,82,237,.15);  color: #7b7aff; }
+    .badge-delivered  { background: rgba(232,255,71,.12); color: var(--accent); }
+    .badge-paid       { background: rgba(61,220,132,.12); color: var(--green); }
+    .badge-cancelled  { background: rgba(255,71,87,.12);  color: var(--red); }
+    .badge-active     { background: rgba(61,220,132,.12); color: var(--green); }
+    .badge-inactive   { background: rgba(255,71,87,.1);   color: var(--red); }
+
+    /* ============================================================
+       BOTONES
+    ============================================================ */
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 16px;
+      border-radius: var(--radius);
+      font-size: .83rem; font-weight: 600;
+      border: none; transition: all .15s;
+    }
+    .btn svg { width: 14px; height: 14px; }
+    .btn-primary   { background: var(--accent); color: #0d0f14; }
+    .btn-primary:hover { opacity: .88; }
+    .btn-ghost     { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--text3); }
+    .btn-danger    { background: rgba(255,71,87,.12); color: var(--red); border: 1px solid rgba(255,71,87,.2); }
+    .btn-danger:hover { background: rgba(255,71,87,.2); }
+    .btn-sm { padding: 5px 10px; font-size: .78rem; }
+    .btn-icon { padding: 6px; border-radius: 6px; background: var(--bg3); border: 1px solid var(--border); color: var(--text2); }
+    .btn-icon:hover { color: var(--text); border-color: var(--text3); }
+    .btn-icon svg { width: 14px; height: 14px; display: block; }
+
+    /* ============================================================
+       FORMULARIOS / MODAL
+    ============================================================ */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.65);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 500;
+      padding: 20px;
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      width: 100%; max-width: 520px;
+      max-height: 90vh; overflow-y: auto;
+      animation: fadeUp .25s ease;
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 { font-size: .95rem; font-weight: 700; }
+    .modal-body { padding: 22px 24px; }
+    .modal-footer {
+      display: flex; justify-content: flex-end; gap: 10px;
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+    }
+    .form-row { margin-bottom: 16px; }
+    .form-row label { display: block; font-size: .77rem; color: var(--text2); margin-bottom: 7px; text-transform: uppercase; letter-spacing: .07em; }
+    .form-row input,
+    .form-row textarea,
+    .form-row select {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 13px;
+      color: var(--text);
+      font-size: .9rem; outline: none;
+      transition: border-color .2s;
+    }
+    .form-row input:focus,
+    .form-row textarea:focus,
+    .form-row select:focus { border-color: var(--accent); }
+    .form-row textarea { min-height: 80px; resize: vertical; }
+    .form-row select option { background: var(--bg3); }
+    .form-check { display: flex; align-items: center; gap: 10px; }
+    .form-check input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    .form-check label { font-size: .88rem; color: var(--text); text-transform: none; letter-spacing: 0; margin: 0; cursor: pointer; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* ============================================================
+       PEDIDOS — detalle expandible
+    ============================================================ */
+    .pedido-items-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-top: 4px;
+    }
+    .pedido-item-row {
+      display: flex; justify-content: space-between;
+      font-size: .83rem; padding: 4px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .pedido-item-row:last-child { border-bottom: none; }
+    .pedido-total {
+      display: flex; justify-content: space-between;
+      font-weight: 700; font-size: .9rem;
+      margin-top: 10px; padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ============================================================
+       QR MODAL
+    ============================================================ */
+    .qr-preview {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 16px; padding: 10px 0;
+    }
+    .qr-preview img {
+      width: 200px; height: 200px;
+      border: 3px solid var(--border);
+      border-radius: var(--radius);
+      background: white;
+    }
+    .qr-url {
+      font-family: var(--font-mono);
+      font-size: .78rem; color: var(--text2);
+      background: var(--bg3);
+      padding: 8px 14px; border-radius: var(--radius);
+      word-break: break-all; text-align: center;
+    }
+
+    /* ============================================================
+       TOAST
+    ============================================================ */
+    #toast-container {
+      position: fixed; bottom: 24px; right: 24px;
+      display: flex; flex-direction: column; gap: 8px;
+      z-index: 9999;
+    }
+    .toast {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      font-size: .85rem;
+      animation: slideIn .25s ease;
+      min-width: 240px; max-width: 340px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    }
+    @keyframes slideIn {
+      from { opacity:0; transform:translateX(20px); }
+      to   { opacity:1; transform:translateX(0); }
+    }
+    .toast.success { border-left: 3px solid var(--green); }
+    .toast.error   { border-left: 3px solid var(--red); }
+    .toast.info    { border-left: 3px solid var(--accent); }
+    .toast-icon { font-size: 1rem; flex-shrink: 0; }
+
+    /* ============================================================
+       SPINNER
+    ============================================================ */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ============================================================
+       FILTROS DE PEDIDOS
+    ============================================================ */
+    .filter-bar {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .filter-btn {
+      padding: 6px 14px; border-radius: 20px;
+      font-size: .78rem; font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg2); color: var(--text2);
+      cursor: pointer; transition: all .15s;
+      font-family: var(--font-mono);
+    }
+    .filter-btn:hover { border-color: var(--text3); color: var(--text); }
+    .filter-btn.active { background: var(--accent); color: #0d0f14; border-color: var(--accent); }
+
+    /* SCROLL */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* Imagen de plato tiny */
+    .plato-img { width: 42px; height: 42px; border-radius: 6px; object-fit: cover; background: var(--bg3); }
+    .plato-img-placeholder { width: 42px; height: 42px; border-radius: 6px; background: var(--bg3); display: flex; align-items: center; justify-content: center; color: var(--text3); font-size: 1.2rem; }
+
+    /* Acciones tabla */
+    .actions-cell { display: flex; gap: 6px; align-items: center; }
+
+    /* Select estado inline */
+    .estado-select {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: .78rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      outline: none;
+      cursor: pointer;
+      font-family: var(--font-mono);
+    }
+
+    /* Mesas grid */
+    .mesas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+      margin-top: 4px;
+    }
+    .mesa-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 16px;
+      text-align: center;
+      transition: border-color .2s, transform .15s;
+    }
+    .mesa-card:hover { border-color: var(--text3); transform: translateY(-2px); }
+    .mesa-number { font-size: 2rem; font-weight: 800; letter-spacing: -.04em; color: var(--accent); }
+    .mesa-name   { font-size: .78rem; color: var(--text2); margin: 4px 0 14px; }
+    .mesa-actions { display: flex; gap: 6px; justify-content: center; }
+  </style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">Menu<span>Digital</span></div>
+    <div class="login-sub">Panel de administración</div>
+    <div class="login-field">
+      <label>Usuario</label>
+      <input type="text" id="login-user" placeholder="admin" autocomplete="username" />
+    </div>
+    <div class="login-field">
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+    <button class="btn-login" onclick="doLogin()">Iniciar sesión</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-name">Menu<span>Digital</span></div>
+      <div class="brand-tag">v1.0 · Panel Admin</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">General</div>
+      <div class="nav-item active" onclick="goTo('dashboard', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="goTo('pedidos', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+        Pedidos
+      </div>
+      <div class="nav-section-label" style="margin-top:6px">Menú</div>
+      <div class="nav-item" onclick="goTo('categorias', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h7"/></svg>
+        Categorías
+      </div>
+      <div class="nav-item" onclick="goTo('platos', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
+        Platos
+      </div>
+      <div class="nav-section-label" style="margin-top:6px">Local</div>
+      <div class="nav-item" onclick="goTo('mesas', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/></svg>
+        Mesas y QR
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-badge">
+        <div class="admin-avatar" id="admin-avatar">A</div>
+        <div class="admin-info">
+          <div class="name" id="admin-name">Admin</div>
+          <div class="role">administrador</div>
+        </div>
+        <button class="btn-logout" onclick="doLogout()" title="Cerrar sesión">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <span class="topbar-title" id="topbar-title">Dashboard</span>
+    <div class="topbar-actions" id="topbar-actions"></div>
+  </div>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- DASHBOARD -->
+    <section id="sec-dashboard" class="section active">
+      <div class="kpi-grid">
+        <div class="kpi-card accent">
+          <div class="kpi-label">Pedidos hoy</div>
+          <div class="kpi-value" id="kpi-pedidos-hoy">—</div>
+          <div class="kpi-sub">últimas 24 horas</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Ingresos hoy</div>
+          <div class="kpi-value" id="kpi-ingresos">—</div>
+          <div class="kpi-sub">pedidos pagados</div>
+        </div>
+        <div class="kpi-card orange">
+          <div class="kpi-label">Pendientes</div>
+          <div class="kpi-value" id="kpi-pendientes">—</div>
+          <div class="kpi-sub">requieren atención</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">Platos activos</div>
+          <div class="kpi-value" id="kpi-platos">—</div>
+          <div class="kpi-sub">en el menú</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-header">
+          <h2>Pedidos recientes</h2>
+          <button class="btn btn-ghost btn-sm" onclick="goTo('pedidos', document.querySelector('[onclick*=pedidos]'))">Ver todos</button>
+        </div>
+        <table>
+          <thead><tr>
+            <th>#</th><th>Cliente</th><th>Mesa</th>
+            <th>Total</th><th>Estado</th><th>Hora</th>
+          </tr></thead>
+          <tbody id="dashboard-pedidos-tbody">
+            <tr class="empty-row"><td colspan="6"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PEDIDOS -->
+    <section id="sec-pedidos" class="section">
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filtrarPedidos('', this)">Todos</button>
+        <button class="filter-btn" onclick="filtrarPedidos('pendiente', this)">Pendiente</button>
+        <button class="filter-btn" onclick="filtrarPedidos('en_preparacion', this)">En preparación</button>
+        <button class="filter-btn" onclick="filtrarPedidos('entregado', this)">Entregado</button>
+        <button class="filter-btn" onclick="filtrarPedidos('pagado', this)">Pagado</button>
+        <button class="filter-btn" onclick="filtrarPedidos('cancelado', this)">Cancelado</button>
+      </div>
+      <div class="table-wrap">
+        <div class="table-header">
+          <h2>Gestión de pedidos</h2>
+          <button class="btn btn-ghost btn-sm" onclick="cargarPedidos()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+            Actualizar
+          </button>
+        </div>
+        <table>
+          <thead><tr>
+            <th>#</th><th>Cliente</th><th>Mesa</th>
+            <th>Ítems</th><th>Total</th><th>Estado</th><th>Fecha</th><th>Acciones</th>
+          </tr></thead>
+          <tbody id="pedidos-tbody">
+            <tr class="empty-row"><td colspan="8"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CATEGORÍAS -->
+    <section id="sec-categorias" class="section">
+      <div class="table-wrap">
+        <div class="table-header">
+          <h2>Categorías del menú</h2>
+          <button class="btn btn-primary btn-sm" onclick="abrirModalCategoria()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nueva categoría
+          </button>
+        </div>
+        <table>
+          <thead><tr>
+            <th>#</th><th>Nombre</th><th>Descripción</th>
+            <th>Orden</th><th>Estado</th><th>Acciones</th>
+          </tr></thead>
+          <tbody id="categorias-tbody">
+            <tr class="empty-row"><td colspan="6"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PLATOS -->
+    <section id="sec-platos" class="section">
+      <div class="table-wrap">
+        <div class="table-header">
+          <h2>Platos del menú</h2>
+          <button class="btn btn-primary btn-sm" onclick="abrirModalPlato()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nuevo plato
+          </button>
+        </div>
+        <table>
+          <thead><tr>
+            <th>Imagen</th><th>Nombre</th><th>Categoría</th>
+            <th>Precio</th><th>Estado</th><th>Dest.</th><th>Acciones</th>
+          </tr></thead>
+          <tbody id="platos-tbody">
+            <tr class="empty-row"><td colspan="7"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MESAS y QR -->
+    <section id="sec-mesas" class="section">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+        <h2 style="font-size:.95rem; font-weight:700;">Mesas registradas</h2>
+        <button class="btn btn-primary btn-sm" onclick="abrirModalMesa()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nueva mesa
+        </button>
+      </div>
+      <div class="mesas-grid" id="mesas-grid">
+        <div style="color:var(--text3); font-size:.85rem;"><span class="spinner"></span></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===================== MODALES ===================== -->
+
+<!-- Modal Categoría -->
+<div class="modal-overlay hidden" id="modal-cat-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-cat-title">Nueva categoría</h3>
+      <button class="btn-icon" onclick="cerrarModal('modal-cat-overlay')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cat-id" />
+      <div class="form-row">
+        <label>Nombre *</label>
+        <input type="text" id="cat-nombre" placeholder="ej: Entradas" />
+      </div>
+      <div class="form-row">
+        <label>Descripción</label>
+        <textarea id="cat-descripcion" placeholder="Descripción opcional..."></textarea>
+      </div>
+      <div class="form-row">
+        <label>Orden de visualización</label>
+        <input type="number" id="cat-orden" value="0" min="0" />
+      </div>
+      <div class="form-row">
+        <div class="form-check">
+          <input type="checkbox" id="cat-activa" checked />
+          <label for="cat-activa">Categoría activa (visible en el menú)</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-cat-overlay')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarCategoria()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Plato -->
+<div class="modal-overlay hidden" id="modal-plato-overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-plato-title">Nuevo plato</h3>
+      <button class="btn-icon" onclick="cerrarModal('modal-plato-overlay')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="plato-id" />
+      <div class="form-row">
+        <label>Nombre *</label>
+        <input type="text" id="plato-nombre" placeholder="ej: Lomo a lo pobre" />
+      </div>
+      <div class="form-row">
+        <label>Descripción</label>
+        <textarea id="plato-descripcion" placeholder="Ingredientes, preparación..."></textarea>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label>Precio (CLP) *</label>
+          <input type="number" id="plato-precio" placeholder="0" min="0" step="50" />
+        </div>
+        <div class="form-row">
+          <label>Categoría *</label>
+          <select id="plato-categoria"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>URL de imagen</label>
+        <input type="url" id="plato-imagen" placeholder="https://..." />
+      </div>
+      <div style="display:flex; gap:20px; flex-wrap:wrap;">
+        <div class="form-row" style="margin:0">
+          <div class="form-check">
+            <input type="checkbox" id="plato-activo" checked />
+            <label for="plato-activo">Activo en menú</label>
+          </div>
+        </div>
+        <div class="form-row" style="margin:0">
+          <div class="form-check">
+            <input type="checkbox" id="plato-destacado" />
+            <label for="plato-destacado">Plato destacado</label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-plato-overlay')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarPlato()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Mesa -->
+<div class="modal-overlay hidden" id="modal-mesa-overlay">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-head">
+      <h3>Nueva mesa</h3>
+      <button class="btn-icon" onclick="cerrarModal('modal-mesa-overlay')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>Número de mesa *</label>
+        <input type="number" id="mesa-numero" placeholder="ej: 11" min="1" />
+      </div>
+      <div class="form-row">
+        <label>Nombre o etiqueta</label>
+        <input type="text" id="mesa-nombre" placeholder="ej: Terraza VIP" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-mesa-overlay')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarMesa()">Crear mesa</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal QR -->
+<div class="modal-overlay hidden" id="modal-qr-overlay">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-head">
+      <h3 id="modal-qr-title">Código QR — Mesa 1</h3>
+      <button class="btn-icon" onclick="cerrarModal('modal-qr-overlay')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="qr-preview">
+        <img id="qr-img" src="" alt="QR" />
+        <div class="qr-url" id="qr-url"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-qr-overlay')">Cerrar</button>
+      <a class="btn btn-primary" id="qr-download" href="#" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Descargar PNG
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detalle Pedido -->
+<div class="modal-overlay hidden" id="modal-pedido-overlay">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head">
+      <h3 id="modal-pedido-title">Pedido #1</h3>
+      <button class="btn-icon" onclick="cerrarModal('modal-pedido-overlay')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-pedido-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="cerrarModal('modal-pedido-overlay')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script>
+/* ================================================================
+   ESTADO GLOBAL
+================================================================ */
+const API = '';  // misma origin
+let TOKEN = localStorage.getItem('md_token') || '';
+let ADMIN_NAME = localStorage.getItem('md_admin') || 'Admin';
+let _categorias = [];
+let _pedidoFiltro = '';
+let _autoRefreshInterval = null;
+
+/* ================================================================
+   UTILIDADES
+================================================================ */
+function fmt(n) {
+  return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n);
+}
+function fmtFecha(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleString('es-CL', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+}
+function estadoBadge(e) {
+  const map = {
+    pendiente:      ['badge-pending',   'Pendiente'],
+    en_preparacion: ['badge-prep',      'En prep.'],
+    entregado:      ['badge-delivered', 'Entregado'],
+    pagado:         ['badge-paid',      'Pagado'],
+    cancelado:      ['badge-cancelled', 'Cancelado'],
+  };
+  const [cls, label] = map[e] || ['', e];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+async function apiFetch(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (TOKEN) headers['Authorization'] = `Bearer ${TOKEN}`;
+  const res = await fetch(API + path, { ...opts, headers });
+  if (res.status === 401) { doLogout(); return null; }
+  return res;
+}
+
+function toast(msg, type = 'info') {
+  const icons = { success:'✓', error:'✕', info:'●' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span class="toast-icon">${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+function cerrarModal(id) { document.getElementById(id).classList.add('hidden'); }
+function abrirModal(id)  { document.getElementById(id).classList.remove('hidden'); }
+
+/* ================================================================
+   AUTH
+================================================================ */
+async function doLogin() {
+  const user = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const errEl = document.getElementById('login-error');
+  errEl.textContent = '';
+  if (!user || !pass) { errEl.textContent = 'Complete los campos.'; return; }
+
+  try {
+    const res = await fetch('/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      TOKEN = data.access_token;
+      ADMIN_NAME = data.username;
+      localStorage.setItem('md_token', TOKEN);
+      localStorage.setItem('md_admin', ADMIN_NAME);
+      mostrarApp();
+    } else {
+      const err = await res.json();
+      errEl.textContent = err.detail || 'Credenciales incorrectas.';
+    }
+  } catch(e) {
+    errEl.textContent = 'Error de conexión con el servidor.';
+  }
+}
+
+function doLogout() {
+  TOKEN = '';
+  localStorage.removeItem('md_token');
+  localStorage.removeItem('md_admin');
+  clearInterval(_autoRefreshInterval);
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-screen').classList.remove('hidden');
+}
+
+// Enter en login
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !document.getElementById('login-screen').classList.contains('hidden')) {
+    doLogin();
+  }
+});
+
+/* ================================================================
+   INICIALIZACIÓN
+================================================================ */
+function mostrarApp() {
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('admin-name').textContent = ADMIN_NAME;
+  document.getElementById('admin-avatar').textContent = ADMIN_NAME[0].toUpperCase();
+  cargarDashboard();
+  cargarCategorias();
+  cargarPlatos();
+  cargarMesas();
+  cargarPedidos();
+  // Auto-refresh pedidos cada 30s
+  _autoRefreshInterval = setInterval(() => {
+    if (document.getElementById('sec-pedidos').classList.contains('active') ||
+        document.getElementById('sec-dashboard').classList.contains('active')) {
+      cargarPedidos();
+      if (document.getElementById('sec-dashboard').classList.contains('active')) cargarDashboard();
+    }
+  }, 30000);
+}
+
+// Si ya tiene token, mostrar app directamente
+window.addEventListener('DOMContentLoaded', () => {
+  if (TOKEN) mostrarApp();
+});
+
+/* ================================================================
+   NAVEGACIÓN
+================================================================ */
+function goTo(seccion, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + seccion).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = {
+    dashboard: 'Dashboard', pedidos: 'Pedidos', categorias: 'Categorías',
+    platos: 'Platos', mesas: 'Mesas y QR'
+  };
+  document.getElementById('topbar-title').textContent = titles[seccion] || seccion;
+}
+
+/* ================================================================
+   DASHBOARD
+================================================================ */
+async function cargarDashboard() {
+  const [rPedidos, rPlatos] = await Promise.all([
+    apiFetch('/admin/pedidos'),
+    apiFetch('/admin/platos'),
+  ]);
+  if (!rPedidos || !rPlatos) return;
+  const pedidos = await rPedidos.json();
+  const platos  = await rPlatos.json();
+
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const pedidosHoy   = pedidos.filter(p => new Date(p.creado_en) >= hoy);
+  const pendientes   = pedidos.filter(p => ['pendiente','en_preparacion'].includes(p.estado));
+  const ingresosHoy  = pedidosHoy.filter(p => p.estado === 'pagado').reduce((s,p) => s + p.total, 0);
+  const platosActivos = platos.filter(p => p.activo).length;
+
+  document.getElementById('kpi-pedidos-hoy').textContent = pedidosHoy.length;
+  document.getElementById('kpi-ingresos').textContent    = fmt(ingresosHoy);
+  document.getElementById('kpi-pendientes').textContent  = pendientes.length;
+  document.getElementById('kpi-platos').textContent      = platosActivos;
+
+  const tbody = document.getElementById('dashboard-pedidos-tbody');
+  const recientes = [...pedidos].sort((a,b) => new Date(b.creado_en)-new Date(a.creado_en)).slice(0,8);
+  if (!recientes.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Sin pedidos registrados</td></tr>';
+    return;
+  }
+  tbody.innerHTML = recientes.map(p => `
+    <tr>
+      <td><span style="font-family:var(--font-mono);color:var(--text2)">#${p.id}</span></td>
+      <td>${p.nombre_cliente}</td>
+      <td>Mesa ${p.mesa_numero ?? '—'}</td>
+      <td style="font-family:var(--font-mono)">${fmt(p.total)}</td>
+      <td>${estadoBadge(p.estado)}</td>
+      <td style="font-family:var(--font-mono);color:var(--text2)">${fmtFecha(p.creado_en)}</td>
+    </tr>`).join('');
+}
+
+/* ================================================================
+   PEDIDOS
+================================================================ */
+let _todosLosPedidos = [];
+
+async function cargarPedidos() {
+  const r = await apiFetch('/admin/pedidos');
+  if (!r) return;
+  _todosLosPedidos = await r.json();
+  renderPedidos(_pedidoFiltro);
+}
+
+function filtrarPedidos(estado, btn) {
+  _pedidoFiltro = estado;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPedidos(estado);
+}
+
+function renderPedidos(filtro) {
+  const lista = filtro
+    ? _todosLosPedidos.filter(p => p.estado === filtro)
+    : _todosLosPedidos;
+  const tbody = document.getElementById('pedidos-tbody');
+  if (!lista.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Sin pedidos para mostrar</td></tr>';
+    return;
+  }
+  tbody.innerHTML = lista.map(p => `
+    <tr>
+      <td><span style="font-family:var(--font-mono);color:var(--text2)">#${p.id}</span></td>
+      <td>${p.nombre_cliente}</td>
+      <td>Mesa ${p.mesa_numero ?? '—'}</td>
+      <td style="color:var(--text2)">${p.items.length} ítem(s)</td>
+      <td style="font-family:var(--font-mono);font-weight:600">${fmt(p.total)}</td>
+      <td>
+        <select class="estado-select" onchange="cambiarEstado(${p.id}, this.value)">
+          ${['pendiente','en_preparacion','entregado','pagado','cancelado']
+            .map(e => `<option value="${e}" ${e===p.estado?'selected':''}>${{
+              pendiente:'Pendiente',en_preparacion:'En preparación',
+              entregado:'Entregado',pagado:'Pagado',cancelado:'Cancelado'
+            }[e]}</option>`).join('')}
+        </select>
+      </td>
+      <td style="font-family:var(--font-mono);font-size:.78rem;color:var(--text2)">${fmtFecha(p.creado_en)}</td>
+      <td>
+        <div class="actions-cell">
+          <button class="btn-icon" title="Ver detalle" onclick="verDetallePedido(${p.id})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+async function cambiarEstado(id, estado) {
+  const r = await apiFetch(`/admin/pedidos/${id}/estado`, {
+    method: 'PATCH',
+    body: JSON.stringify({ estado })
+  });
+  if (r && r.ok) {
+    toast('Estado actualizado', 'success');
+    cargarPedidos();
+    cargarDashboard();
+  } else {
+    toast('Error al actualizar estado', 'error');
+  }
+}
+
+function verDetallePedido(id) {
+  const p = _todosLosPedidos.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('modal-pedido-title').textContent = `Pedido #${p.id} — ${p.nombre_cliente}`;
+  document.getElementById('modal-pedido-body').innerHTML = `
+    <div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap">
+      ${estadoBadge(p.estado)}
+      <span style="font-family:var(--font-mono);font-size:.8rem;color:var(--text2)">Mesa ${p.mesa_numero ?? '—'}</span>
+      <span style="font-family:var(--font-mono);font-size:.8rem;color:var(--text2)">${fmtFecha(p.creado_en)}</span>
+    </div>
+    ${p.notas ? `<div style="background:var(--bg3);padding:10px 14px;border-radius:6px;font-size:.83rem;color:var(--text2);margin-bottom:14px">📝 ${p.notas}</div>` : ''}
+    <div class="pedido-items-wrap">
+      ${p.items.map(i => `
+        <div class="pedido-item-row">
+          <span>${i.cantidad}x ${i.plato_nombre || 'Plato #'+i.plato_id}</span>
+          <span style="font-family:var(--font-mono)">${fmt(i.subtotal)}</span>
+        </div>`).join('')}
+      <div class="pedido-total">
+        <span>Total</span>
+        <span style="font-family:var(--font-mono)">${fmt(p.total)}</span>
+      </div>
+    </div>
+    ${p.mp_payment_id ? `<div style="margin-top:12px;font-family:var(--font-mono);font-size:.75rem;color:var(--text3)">MP Payment ID: ${p.mp_payment_id}</div>` : ''}
+  `;
+  abrirModal('modal-pedido-overlay');
+}
+
+/* ================================================================
+   CATEGORÍAS
+================================================================ */
+async function cargarCategorias() {
+  const r = await apiFetch('/admin/categorias');
+  if (!r) return;
+  _categorias = await r.json();
+  renderCategorias();
+}
+
+function renderCategorias() {
+  const tbody = document.getElementById('categorias-tbody');
+  if (!_categorias.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Sin categorías. Crea la primera.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = _categorias.map(c => `
+    <tr>
+      <td><span style="font-family:var(--font-mono);color:var(--text3)">${c.id}</span></td>
+      <td style="font-weight:600">${c.nombre}</td>
+      <td style="color:var(--text2);max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.descripcion || '—'}</td>
+      <td style="font-family:var(--font-mono)">${c.orden}</td>
+      <td>${c.activa ? '<span class="badge badge-active">Activa</span>' : '<span class="badge badge-inactive">Inactiva</span>'}</td>
+      <td>
+        <div class="actions-cell">
+          <button class="btn-icon" title="Editar" onclick="editarCategoria(${c.id})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="btn-icon" title="Eliminar" style="color:var(--red)" onclick="eliminarCategoria(${c.id},'${c.nombre.replace(/'/g,"\\'")}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function abrirModalCategoria() {
+  document.getElementById('cat-id').value       = '';
+  document.getElementById('cat-nombre').value   = '';
+  document.getElementById('cat-descripcion').value = '';
+  document.getElementById('cat-orden').value    = 0;
+  document.getElementById('cat-activa').checked = true;
+  document.getElementById('modal-cat-title').textContent = 'Nueva categoría';
+  abrirModal('modal-cat-overlay');
+}
+
+function editarCategoria(id) {
+  const c = _categorias.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('cat-id').value          = c.id;
+  document.getElementById('cat-nombre').value      = c.nombre;
+  document.getElementById('cat-descripcion').value = c.descripcion || '';
+  document.getElementById('cat-orden').value       = c.orden;
+  document.getElementById('cat-activa').checked    = c.activa;
+  document.getElementById('modal-cat-title').textContent = 'Editar categoría';
+  abrirModal('modal-cat-overlay');
+}
+
+async function guardarCategoria() {
+  const id = document.getElementById('cat-id').value;
+  const payload = {
+    nombre:      document.getElementById('cat-nombre').value.trim(),
+    descripcion: document.getElementById('cat-descripcion').value.trim() || null,
+    orden:       parseInt(document.getElementById('cat-orden').value) || 0,
+    activa:      document.getElementById('cat-activa').checked,
+  };
+  if (!payload.nombre) { toast('El nombre es obligatorio', 'error'); return; }
+
+  const method = id ? 'PUT' : 'POST';
+  const path   = id ? `/admin/categorias/${id}` : '/admin/categorias';
+  const r = await apiFetch(path, { method, body: JSON.stringify(payload) });
+  if (r && r.ok) {
+    toast(id ? 'Categoría actualizada' : 'Categoría creada', 'success');
+    cerrarModal('modal-cat-overlay');
+    cargarCategorias();
+  } else {
+    const err = await r.json();
+    toast(err.detail || 'Error al guardar', 'error');
+  }
+}
+
+async function eliminarCategoria(id, nombre) {
+  if (!confirm(`¿Eliminar la categoría "${nombre}"?\nEsta acción no se puede deshacer.`)) return;
+  const r = await apiFetch(`/admin/categorias/${id}`, { method: 'DELETE' });
+  if (r && r.ok) {
+    toast('Categoría eliminada', 'success');
+    cargarCategorias();
+  } else {
+    const err = await r.json();
+    toast(err.detail || 'No se pudo eliminar', 'error');
+  }
+}
+
+/* ================================================================
+   PLATOS
+================================================================ */
+let _platos = [];
+
+async function cargarPlatos() {
+  const r = await apiFetch('/admin/platos');
+  if (!r) return;
+  _platos = await r.json();
+  renderPlatos();
+}
+
+function renderPlatos() {
+  const tbody = document.getElementById('platos-tbody');
+  if (!_platos.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Sin platos. Crea el primero.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = _platos.map(p => `
+    <tr>
+      <td>${p.imagen_url
+        ? `<img class="plato-img" src="${p.imagen_url}" alt="" loading="lazy" onerror="this.style.display='none';this.nextSibling.style.display='flex'">`
+        : ''}<div class="plato-img-placeholder" ${p.imagen_url?'style="display:none"':''}>🍽</div></td>
+      <td style="font-weight:600;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.nombre}</td>
+      <td><span style="background:rgba(232,255,71,.08);color:var(--accent);padding:3px 8px;border-radius:4px;font-size:.75rem">${p.categoria_nombre||'—'}</span></td>
+      <td style="font-family:var(--font-mono);font-weight:600">${fmt(p.precio)}</td>
+      <td>${p.activo ? '<span class="badge badge-active">Activo</span>' : '<span class="badge badge-inactive">Inactivo</span>'}</td>
+      <td style="text-align:center">${p.destacado ? '⭐' : '—'}</td>
+      <td>
+        <div class="actions-cell">
+          <button class="btn-icon" title="Editar" onclick="editarPlato(${p.id})">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="btn-icon" title="Eliminar" style="color:var(--red)" onclick="eliminarPlato(${p.id},'${p.nombre.replace(/'/g,"\\'")}')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function poblarSelectCategorias(selectId, valorActual = null) {
+  const sel = document.getElementById(selectId);
+  sel.innerHTML = _categorias.map(c =>
+    `<option value="${c.id}" ${c.id==valorActual?'selected':''}>${c.nombre}</option>`
+  ).join('');
+}
+
+function abrirModalPlato() {
+  document.getElementById('plato-id').value        = '';
+  document.getElementById('plato-nombre').value    = '';
+  document.getElementById('plato-descripcion').value = '';
+  document.getElementById('plato-precio').value    = '';
+  document.getElementById('plato-imagen').value    = '';
+  document.getElementById('plato-activo').checked  = true;
+  document.getElementById('plato-destacado').checked = false;
+  poblarSelectCategorias('plato-categoria');
+  document.getElementById('modal-plato-title').textContent = 'Nuevo plato';
+  abrirModal('modal-plato-overlay');
+}
+
+function editarPlato(id) {
+  const p = _platos.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('plato-id').value          = p.id;
+  document.getElementById('plato-nombre').value      = p.nombre;
+  document.getElementById('plato-descripcion').value = p.descripcion || '';
+  document.getElementById('plato-precio').value      = p.precio;
+  document.getElementById('plato-imagen').value      = p.imagen_url || '';
+  document.getElementById('plato-activo').checked    = p.activo;
+  document.getElementById('plato-destacado').checked = p.destacado;
+  poblarSelectCategorias('plato-categoria', p.categoria_id);
+  document.getElementById('modal-plato-title').textContent = 'Editar plato';
+  abrirModal('modal-plato-overlay');
+}
+
+async function guardarPlato() {
+  const id = document.getElementById('plato-id').value;
+  const payload = {
+    nombre:       document.getElementById('plato-nombre').value.trim(),
+    descripcion:  document.getElementById('plato-descripcion').value.trim() || null,
+    precio:       parseFloat(document.getElementById('plato-precio').value),
+    imagen_url:   document.getElementById('plato-imagen').value.trim() || null,
+    activo:       document.getElementById('plato-activo').checked,
+    destacado:    document.getElementById('plato-destacado').checked,
+    categoria_id: parseInt(document.getElementById('plato-categoria').value),
+  };
+  if (!payload.nombre)        { toast('El nombre es obligatorio', 'error'); return; }
+  if (!payload.precio || payload.precio <= 0) { toast('El precio debe ser mayor a 0', 'error'); return; }
+  if (!payload.categoria_id)  { toast('Seleccione una categoría', 'error'); return; }
+
+  const method = id ? 'PUT' : 'POST';
+  const path   = id ? `/admin/platos/${id}` : '/admin/platos';
+  const r = await apiFetch(path, { method, body: JSON.stringify(payload) });
+  if (r && r.ok) {
+    toast(id ? 'Plato actualizado' : 'Plato creado', 'success');
+    cerrarModal('modal-plato-overlay');
+    cargarPlatos();
+  } else {
+    const err = await r.json();
+    toast(err.detail || 'Error al guardar', 'error');
+  }
+}
+
+async function eliminarPlato(id, nombre) {
+  if (!confirm(`¿Eliminar el plato "${nombre}"?`)) return;
+  const r = await apiFetch(`/admin/platos/${id}`, { method: 'DELETE' });
+  if (r && r.ok) {
+    toast('Plato eliminado', 'success');
+    cargarPlatos();
+  } else {
+    const err = await r.json();
+    toast(err.detail || 'Error', 'error');
+  }
+}
+
+/* ================================================================
+   MESAS
+================================================================ */
+let _mesas = [];
+
+async function cargarMesas() {
+  const r = await apiFetch('/admin/mesas');
+  if (!r) return;
+  _mesas = await r.json();
+  renderMesas();
+}
+
+function renderMesas() {
+  const grid = document.getElementById('mesas-grid');
+  if (!_mesas.length) {
+    grid.innerHTML = '<p style="color:var(--text3);font-size:.85rem">Sin mesas creadas.</p>';
+    return;
+  }
+  grid.innerHTML = _mesas.map(m => `
+    <div class="mesa-card">
+      <div class="mesa-number">${m.numero}</div>
+      <div class="mesa-name">${m.nombre || 'Mesa ' + m.numero}</div>
+      <div class="mesa-actions">
+        <button class="btn btn-ghost btn-sm" onclick="verQR(${m.numero})" title="Ver QR">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          QR
+        </button>
+        <a class="btn btn-ghost btn-sm" href="/menu/${m.numero}" target="_blank" title="Ver menú">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Menú
+        </a>
+      </div>
+    </div>`).join('');
+}
+
+function abrirModalMesa() {
+  document.getElementById('mesa-numero').value = '';
+  document.getElementById('mesa-nombre').value = '';
+  abrirModal('modal-mesa-overlay');
+}
+
+async function guardarMesa() {
+  const numero = parseInt(document.getElementById('mesa-numero').value);
+  const nombre = document.getElementById('mesa-nombre').value.trim() || null;
+  if (!numero || numero < 1) { toast('Ingrese un número de mesa válido', 'error'); return; }
+  const r = await apiFetch('/admin/mesas', {
+    method: 'POST',
+    body: JSON.stringify({ numero, nombre, activa: true })
+  });
+  if (r && r.ok) {
+    toast(`Mesa ${numero} creada`, 'success');
+    cerrarModal('modal-mesa-overlay');
+    cargarMesas();
+  } else {
+    const err = await r.json();
+    toast(err.detail || 'Error al crear mesa', 'error');
+  }
+}
+
+async function verQR(mesaNumero) {
+  document.getElementById('modal-qr-title').textContent = `Código QR — Mesa ${mesaNumero}`;
+  const baseUrl = window.location.origin;
+  document.getElementById('qr-url').textContent = `${baseUrl}/menu/${mesaNumero}`;
+
+  // Cargar imagen del QR via endpoint protegido
+  const token = TOKEN;
+  try {
+    const res = await fetch(`/admin/qr/${mesaNumero}/preview`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.ok) {
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+      document.getElementById('qr-img').src = url;
+      document.getElementById('qr-download').href = `/admin/qr/${mesaNumero}`;
+      document.getElementById('qr-download').setAttribute('download', `qr_mesa_${mesaNumero}.png`);
+    }
+  } catch(e) {
+    toast('Error al cargar el QR', 'error');
+  }
+  abrirModal('modal-qr-overlay');
+}
+
+/* ================================================================
+   CERRAR MODALES AL HACER CLICK FUERA
+================================================================ */
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.add('hidden');
+  });
+});
+</script>
+</body>
+</html>
